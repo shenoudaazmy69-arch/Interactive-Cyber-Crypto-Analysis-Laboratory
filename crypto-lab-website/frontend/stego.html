@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Information Hiding — Cyber-Crypto Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/metrics.css" />
+  <link rel="stylesheet" href="css/stego.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <div class="navbar-left">
+        <a href="index.html" class="nav-link">
+          ← <span data-i18n="workbench.back">Home</span>
+        </a>
+        <div class="nav-algo-pill" data-i18n="stego.title">Information Hiding</div>
+      </div>
+      <nav class="nav-actions">
+        <button id="langToggle" class="lang-toggle" type="button" aria-label="Toggle Language">
+          🌐 <span id="langLabel">العربية</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="workbench-header">
+      <div>
+        <h1 class="workbench-title" data-i18n="stego.title">Information Hiding</h1>
+        <p class="workbench-subtitle" data-i18n="stego.subtitle">
+          Hide text or any file inside PNG/BMP/JPEG images, PCM WAV audio, PDF documents, or any file (append), with optional AES-256-GCM encryption.
+        </p>
+      </div>
+      <div class="algo-badge" data-i18n="stego.badge">AES-256-GCM • LSB / PDF</div>
+    </section>
+
+    <div class="security-notice" role="note" data-i18n="stego.recompress_warning">
+      Note: Social media and chat apps often recompress images, audio, and files, which can destroy hidden data. Share files as uncompressed documents.
+    </div>
+
+    <div class="stego-tabs" role="tablist">
+      <button type="button" class="mode-btn active" id="tabHide" data-tab="hide" role="tab" aria-selected="true" data-i18n="stego.tab_hide">Hide</button>
+      <button type="button" class="mode-btn" id="tabExtract" data-tab="extract" role="tab" aria-selected="false" data-i18n="stego.tab_extract">Extract</button>
+    </div>
+
+    <!-- HIDE TAB -->
+    <section id="panelHide" class="workbench-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">📥 <span data-i18n="stego.hide_input_title">Cover & Secret</span></h2>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" data-i18n="stego.cover_label">Cover File (max 20 MB)</label>
+          <div class="dropzone" id="coverDropzone">
+            <div data-i18n="stego.drop_cover">Drag & drop a cover file here, or click to choose</div>
+            <div class="dropzone-name" id="coverFileName"></div>
+            <input type="file" id="coverFileInput" />
+          </div>
+          <div class="capacity-box hidden" id="capacityBox">
+            <div class="capacity-top">
+              <span class="capacity-carrier" id="carrierBadge"></span>
+              <span id="capacityText"></span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill avalanche high" id="capacityBar"></div>
+            </div>
+            <div class="stego-warnings" id="capacityWarnings"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" data-i18n="stego.secret_label">Secret Payload</label>
+          <div class="secret-type-toggle">
+            <button type="button" class="pill-btn active" id="secretTypeText" data-i18n="stego.secret_text">Text</button>
+            <button type="button" class="pill-btn" id="secretTypeFile" data-i18n="stego.secret_file">File</button>
+          </div>
+          <textarea id="secretTextInput" class="form-control" data-i18n-placeholder="stego.secret_placeholder" placeholder="Enter your secret message (Arabic or English)..."></textarea>
+          <div class="dropzone hidden" id="secretDropzone">
+            <div data-i18n="stego.drop_secret">Drag & drop any secret file here, or click to choose</div>
+            <div class="dropzone-name" id="secretFileName"></div>
+            <input type="file" id="secretFileInput" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="hidePassword" data-i18n="stego.password_optional">Password (optional — AES-256-GCM)</label>
+          <input type="password" id="hidePassword" class="form-control" data-i18n-placeholder="stego.password_placeholder" placeholder="Leave blank to hide without encryption" />
+        </div>
+
+        <div class="action-row">
+          <button type="button" id="hideBtn" class="btn-primary" data-i18n="stego.btn_hide">Hide & Download</button>
+        </div>
+
+        <div id="hideError" class="alert-error hidden"></div>
+        <div id="hideWarnings" class="stego-warnings"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">🔍 <span data-i18n="stego.visualizer_title">Step Visualizer & Preview</span></h2>
+        </div>
+        <div id="hideSummary" class="stego-result-box hidden"></div>
+        <div id="hideSteps" class="steps-grid"></div>
+        <div id="sampleBitsWrap" class="bits-table-wrap hidden"></div>
+        <div id="imagePreviewGrid" class="preview-grid hidden">
+          <div class="preview-card">
+            <h3 data-i18n="stego.before_image">Before (Cover)</h3>
+            <img id="beforePreviewImg" alt="Cover preview" />
+          </div>
+          <div class="preview-card">
+            <h3 data-i18n="stego.after_image">After (Stego)</h3>
+            <img id="afterPreviewImg" alt="Stego preview" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXTRACT TAB -->
+    <section id="panelExtract" class="workbench-grid hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">📤 <span data-i18n="stego.extract_input_title">Select Stego File</span></h2>
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="stego.stego_file_label">Stego File (max 20 MB)</label>
+          <div class="dropzone" id="stegoDropzone">
+            <div data-i18n="stego.drop_stego">Drag & drop a stego file here, or click to choose</div>
+            <div class="dropzone-name" id="stegoFileName"></div>
+            <input type="file" id="stegoFileInput" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="extractPassword" data-i18n="stego.password_extract">Password (if protected)</label>
+          <input type="password" id="extractPassword" class="form-control" data-i18n-placeholder="stego.password_extract_placeholder" placeholder="Enter password if encrypted" />
+        </div>
+        <div class="action-row">
+          <button type="button" id="extractBtn" class="btn-primary" data-i18n="stego.btn_extract">Extract Secret</button>
+        </div>
+        <div id="extractError" class="alert-error hidden"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">📦 <span data-i18n="stego.extract_output_title">Extracted Output</span></h2>
+        </div>
+        <div id="extractMeta" class="hidden" style="margin-bottom:0.7rem;"></div>
+        <div id="extractTextBox" class="output-box hidden" aria-live="polite"></div>
+        <div id="extractFileBox" class="stego-result-box hidden"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <footer class="footer">
+    <div class="container" data-i18n="footer.text">
+      Cyber-Crypto Lab — Real-Time Educational Cryptography Workbench
+    </div>
+  </footer>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/stego.js"></script>
+</body>
+</html>
